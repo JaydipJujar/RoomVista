@@ -1,0 +1,34 @@
+# ── Backend ──────────────────────────────────
+target/
+*.class
+*.jar
+*.war
+*.ear
+*.iml
+.mvn/
+!.mvn/wrapper/maven-wrapper.properties
+
+# ── Frontend ──────────────────────────────────
+node_modules/
+dist/
+.vite/
+
+# ── IDE ───────────────────────────────────────
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+
+# ── OS ────────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ── Logs ──────────────────────────────────────
+*.log
+logs/
+
+# ── Environment (NEVER push passwords) ────────
+.env
+application-secret.properties
