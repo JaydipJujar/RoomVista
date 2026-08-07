@@ -442,7 +442,7 @@ function RoomsTab() {
               onClick={() => applyFilter(f.key, rooms)}
               style={{
                 padding: '0.5rem 1rem', borderRadius: '8px', cursor: 'pointer',
-                background: filterStatus === f.key ? `${f.color}22` : 'rgba(255,255,255,0.05)',
+                background: filterStatus === f.key ? `${f.color}22` : 'rgba(245, 235, 235, 0.05)',
                 border: `1px solid ${filterStatus === f.key ? f.color : 'rgba(255,255,255,0.1)'}`,
                 color: f.color, fontSize: '0.85rem', fontWeight: 600,
               }}>
