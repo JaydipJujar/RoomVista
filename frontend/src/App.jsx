@@ -106,7 +106,7 @@ const S = {
 };
 
 // ─── API helper ─────────────────────────────────────────────────────────────
-const API = 'http://localhost:8080/api';
+const API = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
 
 async function apiFetch(path, method = 'GET', body = null) {
   const opts = { method, headers: { 'Content-Type': 'application/json' } };
