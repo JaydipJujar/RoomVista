@@ -116,12 +116,333 @@ async function apiFetch(path, method = 'GET', body = null) {
   return { ok: res.ok, data };
 }
 
-// ─── LOGIN PAGE ──────────────────────────────────────────────────────────────
-function LoginPage({ onLogin, goToRegister }) {
+// ─── MINIMALIST AUTH STYLES ──────────────────────────────────────────────────
+const A = {
+  page: {
+    minHeight: '100vh', display: 'flex', fontFamily: "'Inter', 'Segoe UI', sans-serif",
+    background: '#f8f9fa',
+  },
+  // Left panel - branding
+  left: {
+    width: '45%', background: 'linear-gradient(145deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)',
+    display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center',
+    padding: '3rem', position: 'relative', overflow: 'hidden',
+  },
+  leftMobile: {
+    display: 'none',
+  },
+  hotelIcon: {
+    fontSize: '4rem', marginBottom: '1.5rem',
+  },
+  brandName: {
+    fontSize: '2.5rem', fontWeight: 800, color: '#fff', letterSpacing: '-0.5px', marginBottom: '0.5rem',
+  },
+  brandTagline: {
+    color: 'rgba(255,255,255,0.5)', fontSize: '0.95rem', textAlign: 'center', lineHeight: 1.6,
+    maxWidth: '280px',
+  },
+  featureList: {
+    marginTop: '3rem', display: 'flex', flexDirection: 'column', gap: '1rem',
+  },
+  featureItem: {
+    display: 'flex', alignItems: 'center', gap: '0.75rem', color: 'rgba(255,255,255,0.7)', fontSize: '0.875rem',
+  },
+  featureDot: {
+    width: '6px', height: '6px', borderRadius: '50%', background: '#a78bfa', flexShrink: 0,
+  },
+  // Right panel - form
+  right: {
+    flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center',
+    alignItems: 'center', padding: '2rem',
+  },
+  formBox: {
+    width: '100%', maxWidth: '420px',
+  },
+  // Role selector
+  roleSelector: {
+    display: 'flex', gap: '0', marginBottom: '2rem',
+    background: '#f0f0f0', borderRadius: '10px', padding: '4px',
+  },
+  roleBtn: (active) => ({
+    flex: 1, padding: '0.6rem', borderRadius: '8px', border: 'none', cursor: 'pointer',
+    fontSize: '0.875rem', fontWeight: 600, transition: 'all 0.2s',
+    background: active ? '#fff' : 'transparent',
+    color: active ? '#1a1a2e' : '#888',
+    boxShadow: active ? '0 1px 4px rgba(0,0,0,0.1)' : 'none',
+  }),
+  formTitle: {
+    fontSize: '1.75rem', fontWeight: 800, color: '#1a1a2e', marginBottom: '0.4rem',
+    letterSpacing: '-0.5px',
+  },
+  formSub: {
+    color: '#888', fontSize: '0.875rem', marginBottom: '1.75rem',
+  },
+  fieldGroup: {
+    marginBottom: '1.1rem',
+  },
+  fieldLabel: {
+    display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#444',
+    marginBottom: '0.4rem', letterSpacing: '0.3px',
+  },
+  fieldInput: {
+    width: '100%', padding: '0.75rem 1rem', borderRadius: '10px', boxSizing: 'border-box',
+    border: '1.5px solid #e5e7eb', background: '#fff', color: '#1a1a2e',
+    fontSize: '0.95rem', outline: 'none', transition: 'border 0.2s',
+    fontFamily: 'inherit',
+  },
+  submitBtn: (color) => ({
+    width: '100%', padding: '0.85rem', borderRadius: '10px', border: 'none',
+    background: color === 'admin'
+      ? 'linear-gradient(135deg, #1a1a2e, #0f3460)'
+      : 'linear-gradient(135deg, #7c3aed, #a78bfa)',
+    color: '#fff', fontSize: '1rem', fontWeight: 700, cursor: 'pointer',
+    marginTop: '0.5rem', letterSpacing: '0.3px', transition: 'opacity 0.2s',
+  }),
+  divider: {
+    display: 'flex', alignItems: 'center', gap: '1rem', margin: '1.25rem 0',
+  },
+  dividerLine: {
+    flex: 1, height: '1px', background: '#e5e7eb',
+  },
+  dividerText: {
+    color: '#aaa', fontSize: '0.75rem', fontWeight: 500,
+  },
+  switchLink: {
+    textAlign: 'center', color: '#888', fontSize: '0.875rem', marginTop: '1.25rem',
+  },
+  switchBtn: {
+    background: 'none', border: 'none', cursor: 'pointer', fontWeight: 700,
+    fontSize: '0.875rem', padding: 0,
+  },
+  errorBox: {
+    background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px',
+    color: '#dc2626', padding: '0.65rem 0.9rem', fontSize: '0.85rem', marginBottom: '1rem',
+  },
+  successBox: {
+    background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '8px',
+    color: '#16a34a', padding: '0.65rem 0.9rem', fontSize: '0.85rem', marginBottom: '1rem',
+  },
+  forgotLink: {
+    background: 'none', border: 'none', cursor: 'pointer', fontSize: '0.8rem',
+    color: '#7c3aed', fontWeight: 600, padding: 0, float: 'right', marginTop: '-0.1rem',
+  },
+  adminBadge: {
+    display: 'inline-block', background: '#1a1a2e', color: '#fff',
+    fontSize: '0.7rem', fontWeight: 700, padding: '0.2rem 0.5rem',
+    borderRadius: '4px', marginLeft: '0.5rem', letterSpacing: '0.5px',
+  },
+};
+
+// ─── LANDING PAGE (Role Selector) ────────────────────────────────────────────
+function LandingPage({ goToAdminLogin, goToCustomerLogin, goToRegister }) {
+  return (
+    <div style={{ minHeight: '100vh', background: '#f8f9fa', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '2rem', fontFamily: "'Inter','Segoe UI',sans-serif" }}>
+      {/* Header */}
+      <div style={{ textAlign: 'center', marginBottom: '3rem' }}>
+        <div style={{ fontSize: '3.5rem', marginBottom: '1rem' }}>🏨</div>
+        <h1 style={{ fontSize: '2.5rem', fontWeight: 800, color: '#1a1a2e', margin: 0, letterSpacing: '-1px' }}>RoomVista</h1>
+        <p style={{ color: '#888', marginTop: '0.5rem', fontSize: '1rem' }}>Hotel & Restaurant Management System</p>
+      </div>
+
+      {/* Role Cards */}
+      <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', justifyContent: 'center', marginBottom: '2rem' }}>
+        {/* Admin Card */}
+        <div onClick={goToAdminLogin} style={{
+          background: '#1a1a2e', borderRadius: '20px', padding: '2.5rem 2rem',
+          width: '220px', textAlign: 'center', cursor: 'pointer',
+          boxShadow: '0 10px 40px rgba(26,26,46,0.2)', transition: 'transform 0.2s',
+        }}
+          onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-4px)'}
+          onMouseLeave={e => e.currentTarget.style.transform = 'translateY(0)'}>
+          <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>👨‍💼</div>
+          <h3 style={{ color: '#fff', fontWeight: 700, margin: '0 0 0.5rem', fontSize: '1.2rem' }}>Admin</h3>
+          <p style={{ color: 'rgba(255,255,255,0.5)', fontSize: '0.8rem', margin: 0 }}>Manage hotel operations, staff, reports</p>
+          <div style={{ marginTop: '1.5rem', background: '#a78bfa', borderRadius: '8px', padding: '0.5rem', color: '#fff', fontSize: '0.85rem', fontWeight: 600 }}>
+            Sign In →
+          </div>
+        </div>
+
+        {/* Customer Card */}
+        <div onClick={goToCustomerLogin} style={{
+          background: '#fff', borderRadius: '20px', padding: '2.5rem 2rem',
+          width: '220px', textAlign: 'center', cursor: 'pointer',
+          boxShadow: '0 10px 40px rgba(0,0,0,0.08)', border: '1.5px solid #e5e7eb', transition: 'transform 0.2s',
+        }}
+          onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-4px)'}
+          onMouseLeave={e => e.currentTarget.style.transform = 'translateY(0)'}>
+          <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>👤</div>
+          <h3 style={{ color: '#1a1a2e', fontWeight: 700, margin: '0 0 0.5rem', fontSize: '1.2rem' }}>Customer</h3>
+          <p style={{ color: '#888', fontSize: '0.8rem', margin: 0 }}>Book rooms, order food, view your bookings</p>
+          <div style={{ marginTop: '1.5rem', background: 'linear-gradient(135deg,#7c3aed,#a78bfa)', borderRadius: '8px', padding: '0.5rem', color: '#fff', fontSize: '0.85rem', fontWeight: 600 }}>
+            Sign In →
+          </div>
+        </div>
+      </div>
+
+      <p style={{ color: '#888', fontSize: '0.875rem' }}>
+        New here?{' '}
+        <button onClick={goToRegister} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#7c3aed', fontWeight: 700, fontSize: '0.875rem' }}>
+          Create an account
+        </button>
+      </p>
+    </div>
+  );
+}
+
+// ─── FORGOT PASSWORD PAGE ─────────────────────────────────────────────────────
+function ForgotPasswordPage({ goBack }) {
   const [email, setEmail] = useState('');
+  const [msg, setMsg]     = useState('');
+  const [sent, setSent]   = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    // Check if email exists
+    try {
+      const { ok } = await apiFetch('/auth/forgot-password', 'POST', { email });
+      setSent(true);
+      setMsg('If this email is registered, you will receive reset instructions. Please check your email.');
+    } catch {
+      setSent(true);
+      setMsg('If this email is registered, you will receive reset instructions. Please check your email.');
+    }
+  };
+
+  return (
+    <div style={{ ...A.page, justifyContent: 'center', alignItems: 'center' }}>
+      <div style={{ ...A.formBox, maxWidth: '400px' }}>
+        <button onClick={goBack} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#7c3aed', fontWeight: 600, fontSize: '0.875rem', padding: 0, marginBottom: '2rem', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+          ← Back to Login
+        </button>
+        <h2 style={A.formTitle}>Forgot Password?</h2>
+        <p style={A.formSub}>Enter your email and we'll send you reset instructions.</p>
+
+        {sent ? (
+          <div style={A.successBox}>{msg}</div>
+        ) : (
+          <form onSubmit={handleSubmit}>
+            <div style={A.fieldGroup}>
+              <label style={A.fieldLabel}>Email Address</label>
+              <input style={A.fieldInput} type="email" placeholder="your@email.com"
+                value={email} onChange={e => setEmail(e.target.value)} required />
+            </div>
+            <button style={A.submitBtn('customer')} type="submit">Send Reset Instructions</button>
+          </form>
+        )}
+
+        <div style={{ marginTop: '1.5rem', background: '#fffbeb', border: '1px solid #fcd34d', borderRadius: '8px', padding: '0.75rem 1rem', fontSize: '0.8rem', color: '#92400e' }}>
+          💡 <strong>Tip:</strong> Since this is a demo system, you can check your password directly in the database, or contact the admin to reset it manually.
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── ADMIN LOGIN PAGE ─────────────────────────────────────────────────────────
+function AdminLoginPage({ onLogin, goToLanding, goToForgot }) {
+  const [email,    setEmail]    = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [error,    setError]    = useState('');
+  const [loading,  setLoading]  = useState(false);
+  const [showPass, setShowPass] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError(''); setLoading(true);
+    try {
+      const { ok, data } = await apiFetch('/auth/login', 'POST', { email, password });
+      if (ok) {
+        if (data.role !== 'ADMIN') {
+          setError('Access denied. This portal is for Admins only. Please use the Customer login.');
+        } else {
+          onLogin(data);
+        }
+      } else {
+        setError(data.message || 'Invalid email or password');
+      }
+    } catch {
+      setError('Cannot connect to server. Please try again.');
+    }
+    setLoading(false);
+  };
+
+  return (
+    <div style={A.page}>
+      {/* Left Branding Panel */}
+      <div style={{ ...A.left, display: 'flex' }}>
+        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.05, backgroundImage: 'radial-gradient(circle at 20% 80%, #a78bfa 0%, transparent 50%), radial-gradient(circle at 80% 20%, #60a5fa 0%, transparent 50%)' }} />
+        <div style={{ textAlign: 'center', zIndex: 1 }}>
+          <div style={A.hotelIcon}>🏨</div>
+          <div style={A.brandName}>RoomVista</div>
+          <div style={A.brandTagline}>Complete Hotel & Restaurant Management System</div>
+          <div style={A.featureList}>
+            {['Manage Rooms & Reservations', 'Restaurant & Orders', 'Staff Management', 'Billing & Reports', 'Events & Inventory'].map(f => (
+              <div key={f} style={A.featureItem}><div style={A.featureDot} />{f}</div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Right Form Panel */}
+      <div style={A.right}>
+        <div style={A.formBox}>
+          <button onClick={goToLanding} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#888', fontSize: '0.8rem', padding: 0, marginBottom: '2rem', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+            ← Back
+          </button>
+
+          <div style={{ display: 'inline-flex', alignItems: 'center', background: '#1a1a2e', borderRadius: '8px', padding: '0.3rem 0.75rem', marginBottom: '1.5rem' }}>
+            <span style={{ color: '#a78bfa', fontSize: '0.8rem', fontWeight: 700, letterSpacing: '0.5px' }}>👨‍💼 ADMIN PORTAL</span>
+          </div>
+
+          <h2 style={A.formTitle}>Welcome back</h2>
+          <p style={A.formSub}>Sign in to manage RoomVista operations</p>
+
+          {error && <div style={A.errorBox}>{error}</div>}
+
+          <form onSubmit={handleSubmit}>
+            <div style={A.fieldGroup}>
+              <label style={A.fieldLabel}>EMAIL ADDRESS</label>
+              <input style={A.fieldInput} type="email" placeholder="admin@roomvista.com"
+                value={email} onChange={e => setEmail(e.target.value)} required />
+            </div>
+            <div style={A.fieldGroup}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
+                <label style={{ ...A.fieldLabel, margin: 0 }}>PASSWORD</label>
+                <button type="button" style={A.forgotLink} onClick={goToForgot}>Forgot password?</button>
+              </div>
+              <div style={{ position: 'relative' }}>
+                <input style={{ ...A.fieldInput, paddingRight: '3rem' }} type={showPass ? 'text' : 'password'}
+                  placeholder="••••••••" value={password} onChange={e => setPassword(e.target.value)} required />
+                <button type="button" onClick={() => setShowPass(!showPass)}
+                  style={{ position: 'absolute', right: '0.75rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: '#888', fontSize: '0.85rem' }}>
+                  {showPass ? '🙈' : '👁️'}
+                </button>
+              </div>
+            </div>
+            <button style={A.submitBtn('admin')} type="submit" disabled={loading}>
+              {loading ? 'Signing in...' : 'Sign In as Admin'}
+            </button>
+          </form>
+
+          <div style={{ ...A.switchLink, marginTop: '1.5rem' }}>
+            Not an admin?{' '}
+            <button style={{ ...A.switchBtn, color: '#7c3aed' }} onClick={goToLanding}>
+              Go back to portal selection
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── CUSTOMER LOGIN PAGE ──────────────────────────────────────────────────────
+function CustomerLoginPage({ onLogin, goToLanding, goToRegister, goToForgot }) {
+  const [email,    setEmail]    = useState('');
+  const [password, setPassword] = useState('');
+  const [error,    setError]    = useState('');
+  const [loading,  setLoading]  = useState(false);
+  const [showPass, setShowPass] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -129,54 +450,101 @@ function LoginPage({ onLogin, goToRegister }) {
     try {
       const { ok, data } = await apiFetch('/auth/login', 'POST', { email, password });
       if (ok) { onLogin(data); }
-      else { setError(data.message || 'Invalid credentials'); }
+      else { setError(data.message || 'Invalid email or password'); }
     } catch {
-      setError('Cannot connect to server. Make sure backend is running on port 8080.');
+      setError('Cannot connect to server. Please try again.');
     }
     setLoading(false);
   };
 
   return (
-    <div style={S.formPage}>
-      <div style={S.formCard}>
-        <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>🏨</div>
-        <h2 style={S.formTitle}>Welcome back</h2>
-        <p style={S.formSub}>Sign in to RoomVista Management System</p>
-        {error && <div style={S.errorMsg}>{error}</div>}
-        <form onSubmit={handleSubmit}>
-          <div style={S.formGroup}>
-            <label style={S.label}>Email Address</label>
-            <input style={S.input} type="email" placeholder="admin@roomvista.com" value={email} onChange={e => setEmail(e.target.value)} required />
+    <div style={A.page}>
+      {/* Left Branding Panel */}
+      <div style={{ ...A.left, display: 'flex', background: 'linear-gradient(145deg, #4c1d95 0%, #7c3aed 50%, #a78bfa 100%)' }}>
+        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.1, backgroundImage: 'radial-gradient(circle at 30% 70%, #fff 0%, transparent 60%)' }} />
+        <div style={{ textAlign: 'center', zIndex: 1 }}>
+          <div style={A.hotelIcon}>🛎️</div>
+          <div style={A.brandName}>Welcome</div>
+          <div style={A.brandTagline}>Sign in to access your bookings, orders, and hotel services</div>
+          <div style={A.featureList}>
+            {['Book Hotel Rooms', 'Restaurant Orders', 'Track Reservations', 'Submit Feedback', 'Loyalty Points Rewards'].map(f => (
+              <div key={f} style={A.featureItem}><div style={{ ...A.featureDot, background: '#fff' }} />{f}</div>
+            ))}
           </div>
-          <div style={S.formGroup}>
-            <label style={S.label}>Password</label>
-            <input style={S.input} type="password" placeholder="••••••••" value={password} onChange={e => setPassword(e.target.value)} required />
-          </div>
-          <button style={S.btn} type="submit" disabled={loading}>
-            {loading ? 'Signing in...' : 'Sign In'}
+        </div>
+      </div>
+
+      {/* Right Form Panel */}
+      <div style={A.right}>
+        <div style={A.formBox}>
+          <button onClick={goToLanding} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#888', fontSize: '0.8rem', padding: 0, marginBottom: '2rem', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+            ← Back
           </button>
-        </form>
-        <p style={S.linkRow}>
-          Don't have an account?{' '}
-          <button style={S.link} onClick={goToRegister}>Create one</button>
-        </p>
+
+          <div style={{ display: 'inline-flex', alignItems: 'center', background: 'linear-gradient(135deg,#7c3aed,#a78bfa)', borderRadius: '8px', padding: '0.3rem 0.75rem', marginBottom: '1.5rem' }}>
+            <span style={{ color: '#fff', fontSize: '0.8rem', fontWeight: 700, letterSpacing: '0.5px' }}>👤 CUSTOMER PORTAL</span>
+          </div>
+
+          <h2 style={A.formTitle}>Sign in</h2>
+          <p style={A.formSub}>Access your bookings and hotel services</p>
+
+          {error && <div style={A.errorBox}>{error}</div>}
+
+          <form onSubmit={handleSubmit}>
+            <div style={A.fieldGroup}>
+              <label style={A.fieldLabel}>EMAIL ADDRESS</label>
+              <input style={A.fieldInput} type="email" placeholder="your@email.com"
+                value={email} onChange={e => setEmail(e.target.value)} required />
+            </div>
+            <div style={A.fieldGroup}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
+                <label style={{ ...A.fieldLabel, margin: 0 }}>PASSWORD</label>
+                <button type="button" style={A.forgotLink} onClick={goToForgot}>Forgot password?</button>
+              </div>
+              <div style={{ position: 'relative' }}>
+                <input style={{ ...A.fieldInput, paddingRight: '3rem' }} type={showPass ? 'text' : 'password'}
+                  placeholder="••••••••" value={password} onChange={e => setPassword(e.target.value)} required />
+                <button type="button" onClick={() => setShowPass(!showPass)}
+                  style={{ position: 'absolute', right: '0.75rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: '#888', fontSize: '0.85rem' }}>
+                  {showPass ? '🙈' : '👁️'}
+                </button>
+              </div>
+            </div>
+            <button style={A.submitBtn('customer')} type="submit" disabled={loading}>
+              {loading ? 'Signing in...' : 'Sign In'}
+            </button>
+          </form>
+
+          <div style={A.divider}>
+            <div style={A.dividerLine} /><span style={A.dividerText}>or</span><div style={A.dividerLine} />
+          </div>
+
+          <div style={A.switchLink}>
+            Don't have an account?{' '}
+            <button style={{ ...A.switchBtn, color: '#7c3aed' }} onClick={goToRegister}>
+              Create one free
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );
 }
 
-// ─── REGISTER PAGE ───────────────────────────────────────────────────────────
+// ─── REGISTER PAGE ────────────────────────────────────────────────────────────
 function RegisterPage({ onLogin, goToLogin }) {
-  const [form, setForm] = useState({ name: '', email: '', password: '', confirmPassword: '' });
-  const [error, setError] = useState('');
+  const [form,    setForm]    = useState({ name: '', email: '', password: '', confirmPassword: '' });
+  const [error,   setError]   = useState('');
   const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showPass, setShowPass] = useState(false);
 
   const handleChange = e => setForm({ ...form, [e.target.name]: e.target.value });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(''); setSuccess('');
+    if (form.password.length < 6) { setError('Password must be at least 6 characters'); return; }
     if (form.password !== form.confirmPassword) { setError('Passwords do not match'); return; }
     setLoading(true);
     try {
@@ -184,8 +552,7 @@ function RegisterPage({ onLogin, goToLogin }) {
         name: form.name, email: form.email, password: form.password
       });
       if (ok) {
-        setSuccess('Account created! Logging you in...');
-        // Auto-login after register
+        setSuccess('Account created! Signing you in...');
         setTimeout(async () => {
           const loginRes = await apiFetch('/auth/login', 'POST', { email: form.email, password: form.password });
           if (loginRes.ok) onLogin(loginRes.data);
@@ -195,46 +562,84 @@ function RegisterPage({ onLogin, goToLogin }) {
         setError(data.message || 'Registration failed');
       }
     } catch {
-      setError('Cannot connect to server. Make sure backend is running on port 8080.');
+      setError('Cannot connect to server. Please try again.');
     }
     setLoading(false);
   };
 
   return (
-    <div style={S.formPage}>
-      <div style={S.formCard}>
-        <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>🏨</div>
-        <h2 style={S.formTitle}>Create Account</h2>
-        <p style={S.formSub}>Join RoomVista as a customer or staff member</p>
-        {error && <div style={S.errorMsg}>{error}</div>}
-        {success && <div style={S.successMsg}>{success}</div>}
-        <form onSubmit={handleSubmit}>
-          <div style={S.formGroup}>
-            <label style={S.label}>Full Name</label>
-            <input style={S.input} name="name" placeholder="John Smith" value={form.name} onChange={handleChange} required />
+    <div style={A.page}>
+      {/* Left Panel */}
+      <div style={{ ...A.left, display: 'flex', background: 'linear-gradient(145deg, #1a1a2e 0%, #7c3aed 100%)' }}>
+        <div style={{ textAlign: 'center', zIndex: 1 }}>
+          <div style={A.hotelIcon}>🏨</div>
+          <div style={A.brandName}>RoomVista</div>
+          <div style={A.brandTagline}>Join thousands of guests who trust RoomVista for their hotel experience</div>
+          <div style={{ marginTop: '2.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+            {[
+              { icon: '⚡', text: 'Instant room booking' },
+              { icon: '🍽️', text: 'Restaurant orders' },
+              { icon: '⭐', text: 'Loyalty rewards program' },
+              { icon: '📱', text: 'Works on all devices' },
+            ].map(f => (
+              <div key={f.text} style={{ display: 'flex', alignItems: 'center', gap: '1rem', color: 'rgba(255,255,255,0.8)', fontSize: '0.9rem' }}>
+                <span style={{ fontSize: '1.25rem' }}>{f.icon}</span>{f.text}
+              </div>
+            ))}
           </div>
-          <div style={S.formGroup}>
-            <label style={S.label}>Email Address</label>
-            <input style={S.input} name="email" type="email" placeholder="john@email.com" value={form.email} onChange={handleChange} required />
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-            <div style={S.formGroup}>
-              <label style={S.label}>Password</label>
-              <input style={S.input} name="password" type="password" placeholder="••••••••" value={form.password} onChange={handleChange} required />
-            </div>
-            <div style={S.formGroup}>
-              <label style={S.label}>Confirm Password</label>
-              <input style={S.input} name="confirmPassword" type="password" placeholder="••••••••" value={form.confirmPassword} onChange={handleChange} required />
-            </div>
-          </div>
-          <button style={S.btn} type="submit" disabled={loading}>
-            {loading ? 'Creating account...' : 'Create Account'}
+        </div>
+      </div>
+
+      {/* Right Form Panel */}
+      <div style={A.right}>
+        <div style={A.formBox}>
+          <button onClick={goToLogin} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#888', fontSize: '0.8rem', padding: 0, marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+            ← Back to login
           </button>
-        </form>
-        <p style={S.linkRow}>
-          Already have an account?{' '}
-          <button style={S.link} onClick={goToLogin}>Sign in</button>
-        </p>
+
+          <h2 style={A.formTitle}>Create account</h2>
+          <p style={A.formSub}>Join RoomVista — it's free</p>
+
+          {error   && <div style={A.errorBox}>{error}</div>}
+          {success && <div style={A.successBox}>{success}</div>}
+
+          <form onSubmit={handleSubmit}>
+            <div style={A.fieldGroup}>
+              <label style={A.fieldLabel}>FULL NAME</label>
+              <input style={A.fieldInput} name="name" placeholder="John Smith"
+                value={form.name} onChange={handleChange} required />
+            </div>
+            <div style={A.fieldGroup}>
+              <label style={A.fieldLabel}>EMAIL ADDRESS</label>
+              <input style={A.fieldInput} name="email" type="email" placeholder="john@email.com"
+                value={form.email} onChange={handleChange} required />
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+              <div style={A.fieldGroup}>
+                <label style={A.fieldLabel}>PASSWORD</label>
+                <input style={A.fieldInput} name="password" type={showPass ? 'text' : 'password'}
+                  placeholder="Min 6 chars" value={form.password} onChange={handleChange} required />
+              </div>
+              <div style={A.fieldGroup}>
+                <label style={A.fieldLabel}>CONFIRM</label>
+                <input style={A.fieldInput} name="confirmPassword" type={showPass ? 'text' : 'password'}
+                  placeholder="Repeat" value={form.confirmPassword} onChange={handleChange} required />
+              </div>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem', marginTop: '-0.25rem' }}>
+              <input type="checkbox" id="showpw" onChange={e => setShowPass(e.target.checked)} style={{ cursor: 'pointer' }} />
+              <label htmlFor="showpw" style={{ fontSize: '0.8rem', color: '#888', cursor: 'pointer' }}>Show password</label>
+            </div>
+            <button style={A.submitBtn('customer')} type="submit" disabled={loading}>
+              {loading ? 'Creating account...' : 'Create Account'}
+            </button>
+          </form>
+
+          <div style={A.switchLink}>
+            Already have an account?{' '}
+            <button style={{ ...A.switchBtn, color: '#7c3aed' }} onClick={goToLogin}>Sign in</button>
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -442,7 +847,7 @@ function RoomsTab() {
               onClick={() => applyFilter(f.key, rooms)}
               style={{
                 padding: '0.5rem 1rem', borderRadius: '8px', cursor: 'pointer',
-                background: filterStatus === f.key ? `${f.color}22` : 'rgba(245, 235, 235, 0.05)',
+                background: filterStatus === f.key ? `${f.color}22` : 'rgba(255,255,255,0.05)',
                 border: `1px solid ${filterStatus === f.key ? f.color : 'rgba(255,255,255,0.1)'}`,
                 color: f.color, fontSize: '0.85rem', fontWeight: 600,
               }}>
@@ -2471,15 +2876,18 @@ function ReportsTab() {
 
 // ─── MAIN APP ─────────────────────────────────────────────────────────────────
 export default function App() {
-  const [page, setPage] = useState(() => localStorage.getItem('rv_user') ? 'app' : 'login');
-  const [user, setUser] = useState(() => { try { return JSON.parse(localStorage.getItem('rv_user')); } catch { return null; } });
+  const [page,      setPage]      = useState(() => localStorage.getItem('rv_user') ? 'app' : 'landing');
+  const [user,      setUser]      = useState(() => { try { return JSON.parse(localStorage.getItem('rv_user')); } catch { return null; } });
   const [activeTab, setActiveTab] = useState('dashboard');
 
   const handleLogin  = (userData) => { localStorage.setItem('rv_user', JSON.stringify(userData)); setUser(userData); setPage('app'); };
-  const handleLogout = () => { localStorage.removeItem('rv_user'); setUser(null); setPage('login'); };
+  const handleLogout = () => { localStorage.removeItem('rv_user'); setUser(null); setPage('landing'); };
 
-  if (page === 'login')    return <LoginPage    onLogin={handleLogin} goToRegister={() => setPage('register')} />;
-  if (page === 'register') return <RegisterPage onLogin={handleLogin} goToLogin={() => setPage('login')} />;
+  if (page === 'landing')        return <LandingPage        goToAdminLogin={() => setPage('admin-login')} goToCustomerLogin={() => setPage('customer-login')} goToRegister={() => setPage('register')} />;
+  if (page === 'admin-login')    return <AdminLoginPage     onLogin={handleLogin} goToLanding={() => setPage('landing')} goToForgot={() => setPage('forgot')} />;
+  if (page === 'customer-login') return <CustomerLoginPage  onLogin={handleLogin} goToLanding={() => setPage('landing')} goToRegister={() => setPage('register')} goToForgot={() => setPage('forgot')} />;
+  if (page === 'register')       return <RegisterPage       onLogin={handleLogin} goToLogin={() => setPage('customer-login')} />;
+  if (page === 'forgot')         return <ForgotPasswordPage goBack={() => setPage('landing')} />;
 
   const navItems = [
     { id: 'dashboard',        label: '📊 Dashboard' },
