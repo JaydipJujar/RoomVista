@@ -2874,20 +2874,484 @@ function ReportsTab() {
   );
 }
 
-// ─── MAIN APP ─────────────────────────────────────────────────────────────────
-export default function App() {
-  const [page,      setPage]      = useState(() => localStorage.getItem('rv_user') ? 'app' : 'landing');
-  const [user,      setUser]      = useState(() => { try { return JSON.parse(localStorage.getItem('rv_user')); } catch { return null; } });
+// ─── CUSTOMER DASHBOARD ───────────────────────────────────────────────────────
+function CustomerApp({ user, onLogout }) {
+  const [activeTab, setActiveTab] = useState('home');
+
+  // Periwinkle & Lavender color scheme
+  const C = {
+    periwinkle: '#CCCCFF',
+    lavender:   '#E6E6FA',
+    dark:       '#3d3580',
+    medium:     '#6b5ce7',
+    light:      '#f5f3ff',
+    white:      '#ffffff',
+    text:       '#2d2556',
+    muted:      '#8b85b0',
+  };
+
+  const page = {
+    minHeight: '100vh',
+    background: C.white,
+    fontFamily: "'Inter', 'Segoe UI', sans-serif",
+    color: C.text,
+  };
+
+  const navStyle = {
+    position: 'sticky', top: 0, zIndex: 100,
+    background: 'rgba(255,255,255,0.95)',
+    backdropFilter: 'blur(12px)',
+    borderBottom: `1px solid ${C.lavender}`,
+    padding: '0 2rem',
+    display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+    height: '64px',
+  };
+
+  const navLinks = [
+    { id: 'home',         label: 'Home' },
+    { id: 'rooms',        label: 'Book Rooms' },
+    { id: 'reservations', label: 'My Bookings' },
+    { id: 'restaurant',   label: 'Restaurant' },
+    { id: 'feedback',     label: 'Feedback' },
+    { id: 'loyalty',      label: '⭐ Loyalty' },
+  ];
+
+  const navLinkStyle = (active) => ({
+    padding: '0.4rem 0.85rem', borderRadius: '8px', cursor: 'pointer',
+    fontSize: '0.875rem', fontWeight: active ? 700 : 500,
+    background: active ? C.periwinkle : 'transparent',
+    color: active ? C.dark : C.muted,
+    border: 'none', transition: 'all 0.2s',
+  });
+
+  const heroBtn = (primary) => ({
+    padding: '0.85rem 2rem', borderRadius: '50px', border: primary ? 'none' : `2px solid ${C.periwinkle}`,
+    background: primary ? `linear-gradient(135deg, ${C.dark}, ${C.medium})` : 'transparent',
+    color: primary ? '#fff' : C.dark, fontWeight: 700, fontSize: '0.95rem',
+    cursor: 'pointer', transition: 'all 0.2s', fontFamily: 'inherit',
+  });
+
+  const card = {
+    background: C.white, borderRadius: '16px', padding: '1.75rem',
+    border: `1px solid ${C.lavender}`, transition: 'all 0.2s',
+    boxShadow: '0 2px 12px rgba(107,92,231,0.06)',
+  };
+
+  // ── HOME PAGE ──
+  const HomePage = () => {
+    const [rooms, setRooms]   = useState([]);
+    const [stats, setStats]   = useState({});
+
+    useState(() => {
+      apiFetch('/rooms?status=available').then(({ ok, data }) => { if (ok) setRooms(data.slice(0, 3)); });
+      apiFetch('/rooms/stats').then(({ ok, data }) => { if (ok) setStats(data); });
+    }, []);
+
+    return (
+      <div>
+        {/* Hero Section */}
+        <div style={{
+          background: `linear-gradient(135deg, ${C.dark} 0%, ${C.medium} 60%, ${C.periwinkle} 100%)`,
+          padding: '5rem 2rem 4rem', textAlign: 'center', position: 'relative', overflow: 'hidden',
+        }}>
+          <div style={{ position: 'absolute', top: '-50%', left: '-20%', width: '500px', height: '500px', borderRadius: '50%', background: 'rgba(255,255,255,0.04)' }} />
+          <div style={{ position: 'absolute', bottom: '-30%', right: '-10%', width: '400px', height: '400px', borderRadius: '50%', background: 'rgba(255,255,255,0.04)' }} />
+          <div style={{ position: 'relative', zIndex: 1, maxWidth: '700px', margin: '0 auto' }}>
+            <p style={{ color: C.periwinkle, fontWeight: 600, fontSize: '0.85rem', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '1rem' }}>Welcome to RoomVista</p>
+            <h1 style={{ fontSize: 'clamp(2rem, 5vw, 3.5rem)', fontWeight: 800, color: '#fff', lineHeight: 1.15, marginBottom: '1.25rem', letterSpacing: '-1px' }}>
+              Your perfect stay<br />starts here
+            </h1>
+            <p style={{ color: 'rgba(255,255,255,0.7)', fontSize: '1.1rem', marginBottom: '2.5rem', lineHeight: 1.7 }}>
+              Book rooms, enjoy fine dining, and experience world-class hospitality at RoomVista Hotel.
+            </p>
+            <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+              <button style={heroBtn(true)} onClick={() => setActiveTab('rooms')}>Book a Room</button>
+              <button style={heroBtn(false)} onClick={() => setActiveTab('restaurant')}>View Menu</button>
+            </div>
+          </div>
+        </div>
+
+        {/* Stats Bar */}
+        <div style={{ background: C.lavender, padding: '1.5rem 2rem' }}>
+          <div style={{ maxWidth: '900px', margin: '0 auto', display: 'flex', justifyContent: 'center', gap: '3rem', flexWrap: 'wrap' }}>
+            {[
+              { label: 'Available Rooms', value: stats.available || 0 },
+              { label: 'Total Rooms',     value: stats.total     || 0 },
+              { label: 'Happy Guests',    value: '500+'             },
+              { label: 'Years of Service', value: '10+'             },
+            ].map(s => (
+              <div key={s.label} style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: '2rem', fontWeight: 800, color: C.dark }}>{s.value}</div>
+                <div style={{ fontSize: '0.8rem', color: C.muted, fontWeight: 500 }}>{s.label}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Services Section */}
+        <div style={{ padding: '4rem 2rem', maxWidth: '1000px', margin: '0 auto' }}>
+          <p style={{ color: C.medium, fontWeight: 600, fontSize: '0.8rem', letterSpacing: '2px', textTransform: 'uppercase', textAlign: 'center', marginBottom: '0.75rem' }}>Our Services</p>
+          <h2 style={{ fontSize: '2rem', fontWeight: 800, color: C.text, textAlign: 'center', marginBottom: '3rem', letterSpacing: '-0.5px' }}>Everything you need</h2>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1.5rem' }}>
+            {[
+              { icon: '🛏️', title: 'Book Hotel Rooms', desc: 'Choose from Single, Double, Suite or Deluxe rooms at great prices.', tab: 'rooms' },
+              { icon: '🍽️', title: 'Restaurant Orders', desc: 'Dine-in or room service with our extensive menu of veg and non-veg dishes.', tab: 'restaurant' },
+              { icon: '📅', title: 'Track Reservations', desc: 'View and manage all your bookings, check-ins, and check-outs easily.', tab: 'reservations' },
+              { icon: '💬', title: 'Submit Feedback', desc: 'Share your experience and help us improve our services for you.', tab: 'feedback' },
+              { icon: '⭐', title: 'Loyalty Rewards', desc: 'Earn points on every stay and get exclusive discounts on future bookings.', tab: 'loyalty' },
+            ].map(s => (
+              <div key={s.title} style={{ ...card, cursor: 'pointer', textAlign: 'center' }}
+                onClick={() => setActiveTab(s.tab)}
+                onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-4px)'; e.currentTarget.style.boxShadow = `0 12px 32px rgba(107,92,231,0.15)`; e.currentTarget.style.borderColor = C.periwinkle; }}
+                onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 2px 12px rgba(107,92,231,0.06)'; e.currentTarget.style.borderColor = C.lavender; }}>
+                <div style={{ fontSize: '2.5rem', marginBottom: '1rem' }}>{s.icon}</div>
+                <h3 style={{ fontWeight: 700, color: C.text, marginBottom: '0.5rem', fontSize: '1rem' }}>{s.title}</h3>
+                <p style={{ color: C.muted, fontSize: '0.85rem', lineHeight: 1.6, margin: 0 }}>{s.desc}</p>
+                <div style={{ marginTop: '1rem', color: C.medium, fontWeight: 600, fontSize: '0.8rem' }}>Explore →</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Available Rooms Preview */}
+        {rooms.length > 0 && (
+          <div style={{ background: C.light, padding: '4rem 2rem' }}>
+            <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
+              <p style={{ color: C.medium, fontWeight: 600, fontSize: '0.8rem', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '0.75rem' }}>Available Now</p>
+              <h2 style={{ fontSize: '2rem', fontWeight: 800, color: C.text, marginBottom: '2rem', letterSpacing: '-0.5px' }}>Our Rooms</h2>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.5rem' }}>
+                {rooms.map(r => (
+                  <div key={r.id} style={{ ...card, background: C.white }}>
+                    <div style={{ background: `linear-gradient(135deg, ${C.periwinkle}, ${C.lavender})`, borderRadius: '10px', height: '120px', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '1.25rem' }}>
+                      <span style={{ fontSize: '3rem' }}>🛏️</span>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.5rem' }}>
+                      <div>
+                        <h3 style={{ fontWeight: 700, color: C.text, margin: 0, fontSize: '1rem' }}>Room {r.roomNumber}</h3>
+                        <p style={{ color: C.muted, fontSize: '0.8rem', margin: '0.2rem 0 0' }}>{r.roomType} · {r.capacity} guests</p>
+                      </div>
+                      <div style={{ textAlign: 'right' }}>
+                        <div style={{ fontWeight: 800, color: C.dark, fontSize: '1.1rem' }}>₹{r.pricePerNight}</div>
+                        <div style={{ fontSize: '0.7rem', color: C.muted }}>per night</div>
+                      </div>
+                    </div>
+                    {r.amenities && <p style={{ color: C.muted, fontSize: '0.8rem', margin: '0.5rem 0 1rem' }}>{r.amenities}</p>}
+                    <button onClick={() => setActiveTab('reservations')} style={{ width: '100%', padding: '0.6rem', borderRadius: '8px', border: 'none', background: `linear-gradient(135deg, ${C.dark}, ${C.medium})`, color: '#fff', fontWeight: 600, fontSize: '0.875rem', cursor: 'pointer', fontFamily: 'inherit' }}>
+                      Book Now
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <div style={{ textAlign: 'center', marginTop: '2rem' }}>
+                <button onClick={() => setActiveTab('rooms')} style={{ ...heroBtn(false), border: `2px solid ${C.medium}`, color: C.medium }}>
+                  View All Rooms →
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Footer */}
+        <div style={{ background: C.dark, color: 'rgba(255,255,255,0.7)', padding: '2.5rem 2rem', textAlign: 'center' }}>
+          <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#fff', marginBottom: '0.5rem' }}>🏨 RoomVista</div>
+          <p style={{ fontSize: '0.875rem', margin: '0 0 1rem' }}>Hotel & Restaurant Management System</p>
+          <p style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.4)' }}>© 2026 RoomVista. All rights reserved.</p>
+        </div>
+      </div>
+    );
+  };
+
+  // ── CUSTOMER RESERVATION TAB ──
+  const CustomerReservationTab = () => {
+    const [reservations, setReservations] = useState([]);
+    const [rooms,        setRooms]        = useState([]);
+    const [loading,      setLoading]      = useState(false);
+    const [showForm,     setShowForm]     = useState(false);
+    const [form,         setForm]         = useState({ roomId: '', checkInDate: '', checkOutDate: '', specialRequests: '' });
+    const [pricePreview, setPricePreview] = useState(null);
+    const [msg,          setMsg]          = useState({ text: '', type: 'success' });
+
+    const showMsg = (text, type = 'success') => { setMsg({ text, type }); setTimeout(() => setMsg({ text: '', type: 'success' }), 4000); };
+
+    const load = async () => {
+      setLoading(true);
+      try {
+        const [rRes, roomRes] = await Promise.all([apiFetch('/reservations'), apiFetch('/rooms?status=available')]);
+        if (rRes.ok)   setReservations(rRes.data.filter(r => r.customer?.name === user?.name));
+        if (roomRes.ok) setRooms(roomRes.data);
+      } catch { showMsg('Cannot load data', 'error'); }
+      setLoading(false);
+    };
+
+    const calcPreview = async (roomId, checkIn, checkOut) => {
+      if (!roomId || !checkIn || !checkOut || checkOut <= checkIn) { setPricePreview(null); return; }
+      try {
+        const { ok, data } = await apiFetch(`/rooms/${roomId}`);
+        if (ok) {
+          const nights = Math.round((new Date(checkOut) - new Date(checkIn)) / 86400000);
+          if (nights > 0) setPricePreview({ nights, total: nights * parseFloat(data.pricePerNight), roomNum: data.roomNumber, type: data.roomType });
+        }
+      } catch {}
+    };
+
+    const handleBook = async (e) => {
+      e.preventDefault();
+      try {
+        const { ok, data } = await apiFetch('/reservations', 'POST', {
+          customerId: user?.userId, roomId: parseInt(form.roomId),
+          checkInDate: form.checkInDate, checkOutDate: form.checkOutDate,
+          specialRequests: form.specialRequests,
+        });
+        if (ok) { showMsg('✅ Room booked successfully!'); setShowForm(false); setPricePreview(null); load(); }
+        else showMsg(data?.message || 'Booking failed', 'error');
+      } catch { showMsg('Cannot connect', 'error'); }
+    };
+
+    const statusColor = (s) => ({ booked: C.medium, checked_in: '#22c55e', checked_out: C.muted, cancelled: '#ef4444' })[s] || C.muted;
+
+    const inputStyle = { width: '100%', padding: '0.7rem 1rem', borderRadius: '10px', border: `1.5px solid ${C.lavender}`, color: C.text, fontSize: '0.9rem', outline: 'none', boxSizing: 'border-box', fontFamily: 'inherit', background: C.white };
+    const labelStyle = { display: 'block', fontSize: '0.78rem', fontWeight: 700, color: C.muted, marginBottom: '0.35rem', letterSpacing: '0.5px', textTransform: 'uppercase' };
+
+    return (
+      <div style={{ maxWidth: '900px', margin: '0 auto', padding: '2rem' }}>
+        <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: C.text, marginBottom: '0.4rem' }}>My Reservations</h1>
+        <p style={{ color: C.muted, marginBottom: '1.5rem' }}>Manage your room bookings</p>
+
+        {msg.text && <div style={{ padding: '0.75rem 1rem', borderRadius: '10px', marginBottom: '1rem', background: msg.type === 'error' ? '#fef2f2' : '#f0fdf4', color: msg.type === 'error' ? '#dc2626' : '#16a34a', border: `1px solid ${msg.type === 'error' ? '#fecaca' : '#bbf7d0'}` }}>{msg.text}</div>}
+
+        <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1.5rem' }}>
+          <button onClick={() => { setShowForm(!showForm); load(); }} style={{ padding: '0.7rem 1.5rem', borderRadius: '10px', border: 'none', background: `linear-gradient(135deg, ${C.dark}, ${C.medium})`, color: '#fff', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
+            {showForm ? '✕ Cancel' : '+ Book New Room'}
+          </button>
+          <button onClick={load} style={{ padding: '0.7rem 1.25rem', borderRadius: '10px', border: `1.5px solid ${C.lavender}`, background: C.white, color: C.muted, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>🔄 Refresh</button>
+        </div>
+
+        {showForm && (
+          <div style={{ ...card, marginBottom: '1.5rem', borderColor: C.periwinkle }}>
+            <h3 style={{ fontWeight: 700, color: C.text, marginBottom: '1.25rem' }}>Book a Room</h3>
+            <form onSubmit={handleBook} style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.85rem' }}>
+              <div>
+                <label style={labelStyle}>Select Room *</label>
+                <select style={inputStyle} value={form.roomId} onChange={e => { setForm({ ...form, roomId: e.target.value }); calcPreview(e.target.value, form.checkInDate, form.checkOutDate); }} required>
+                  <option value="">-- Choose a room --</option>
+                  {rooms.map(r => <option key={r.id} value={r.id}>Room {r.roomNumber} — {r.roomType} — ₹{r.pricePerNight}/night</option>)}
+                </select>
+              </div>
+              <div>
+                <label style={labelStyle}>Special Requests</label>
+                <input style={inputStyle} placeholder="e.g. high floor, extra pillows" value={form.specialRequests} onChange={e => setForm({ ...form, specialRequests: e.target.value })} />
+              </div>
+              <div>
+                <label style={labelStyle}>Check-In Date *</label>
+                <input style={inputStyle} type="date" min={new Date().toISOString().split('T')[0]} value={form.checkInDate} onChange={e => { setForm({ ...form, checkInDate: e.target.value }); calcPreview(form.roomId, e.target.value, form.checkOutDate); }} required />
+              </div>
+              <div>
+                <label style={labelStyle}>Check-Out Date *</label>
+                <input style={inputStyle} type="date" min={form.checkInDate} value={form.checkOutDate} onChange={e => { setForm({ ...form, checkOutDate: e.target.value }); calcPreview(form.roomId, form.checkInDate, e.target.value); }} required />
+              </div>
+              {pricePreview && (
+                <div style={{ gridColumn: 'span 2', background: C.light, borderRadius: '10px', padding: '1rem', border: `1px solid ${C.periwinkle}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div>
+                    <div style={{ fontWeight: 600, color: C.text }}>Room {pricePreview.roomNum} · {pricePreview.type}</div>
+                    <div style={{ color: C.muted, fontSize: '0.85rem' }}>{pricePreview.nights} night{pricePreview.nights > 1 ? 's' : ''}</div>
+                  </div>
+                  <div style={{ textAlign: 'right' }}>
+                    <div style={{ fontSize: '1.5rem', fontWeight: 800, color: C.dark }}>₹{pricePreview.total.toLocaleString()}</div>
+                    <div style={{ fontSize: '0.75rem', color: C.muted }}>total</div>
+                  </div>
+                </div>
+              )}
+              <div style={{ gridColumn: 'span 2' }}>
+                <button type="submit" style={{ padding: '0.75rem 2rem', borderRadius: '10px', border: 'none', background: `linear-gradient(135deg, ${C.dark}, ${C.medium})`, color: '#fff', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>✅ Confirm Booking</button>
+              </div>
+            </form>
+          </div>
+        )}
+
+        {loading ? <p style={{ color: C.muted, textAlign: 'center', padding: '2rem' }}>Loading...</p>
+          : reservations.length === 0 ? (
+            <div style={{ ...card, textAlign: 'center', padding: '3rem' }}>
+              <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>📅</div>
+              <h3 style={{ color: C.text, fontWeight: 700 }}>No bookings yet</h3>
+              <p style={{ color: C.muted }}>Click "Book New Room" to make your first reservation</p>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              {reservations.map(r => (
+                <div key={r.id} style={{ ...card, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.35rem' }}>
+                      <span style={{ fontSize: '1.5rem' }}>🛏️</span>
+                      <span style={{ fontWeight: 700, color: C.text, fontSize: '1.05rem' }}>Room {r.room?.roomNumber || '—'}</span>
+                      <span style={{ fontSize: '0.75rem', fontWeight: 700, color: statusColor(r.status), background: `${statusColor(r.status)}18`, padding: '0.2rem 0.6rem', borderRadius: '999px', textTransform: 'uppercase' }}>{r.status?.replace('_', ' ')}</span>
+                    </div>
+                    <p style={{ color: C.muted, fontSize: '0.85rem', margin: 0 }}>📅 {r.checkInDate} → {r.checkOutDate}</p>
+                  </div>
+                  <div style={{ textAlign: 'right' }}>
+                    <div style={{ fontWeight: 800, color: C.dark, fontSize: '1.25rem' }}>₹{r.totalPrice?.toLocaleString()}</div>
+                    <div style={{ fontSize: '0.75rem', color: C.muted }}>total</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+      </div>
+    );
+  };
+
+  // ── CUSTOMER FEEDBACK TAB ──
+  const CustomerFeedbackTab = () => {
+    const [form, setForm] = useState({ rating: 5, category: 'Overall', comments: '' });
+    const [msg,  setMsg]  = useState({ text: '', type: 'success' });
+
+    const showMsg = (text, type = 'success') => { setMsg({ text, type }); setTimeout(() => setMsg({ text: '', type: 'success' }), 4000); };
+
+    const handleSubmit = async (e) => {
+      e.preventDefault();
+      try {
+        const { ok, data } = await apiFetch('/feedback', 'POST', { ...form, customerId: user?.userId, rating: parseInt(form.rating) });
+        if (ok) { showMsg('✅ Thank you for your feedback!'); setForm({ rating: 5, category: 'Overall', comments: '' }); }
+        else showMsg(data?.message || 'Failed', 'error');
+      } catch { showMsg('Cannot connect', 'error'); }
+    };
+
+    const inputStyle = { width: '100%', padding: '0.7rem 1rem', borderRadius: '10px', border: `1.5px solid ${C.lavender}`, color: C.text, fontSize: '0.9rem', outline: 'none', boxSizing: 'border-box', fontFamily: 'inherit', background: C.white };
+    const labelStyle = { display: 'block', fontSize: '0.78rem', fontWeight: 700, color: C.muted, marginBottom: '0.35rem', letterSpacing: '0.5px', textTransform: 'uppercase' };
+
+    return (
+      <div style={{ maxWidth: '600px', margin: '0 auto', padding: '2rem' }}>
+        <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: C.text, marginBottom: '0.4rem' }}>Share Feedback</h1>
+        <p style={{ color: C.muted, marginBottom: '1.5rem' }}>We value your opinion</p>
+        {msg.text && <div style={{ padding: '0.75rem 1rem', borderRadius: '10px', marginBottom: '1rem', background: msg.type === 'error' ? '#fef2f2' : '#f0fdf4', color: msg.type === 'error' ? '#dc2626' : '#16a34a', border: `1px solid ${msg.type === 'error' ? '#fecaca' : '#bbf7d0'}` }}>{msg.text}</div>}
+        <div style={card}>
+          <form onSubmit={handleSubmit}>
+            <div style={{ marginBottom: '1.25rem' }}>
+              <label style={labelStyle}>Category</label>
+              <select style={inputStyle} value={form.category} onChange={e => setForm({ ...form, category: e.target.value })}>
+                {['Room', 'Restaurant', 'Staff', 'Cleanliness', 'Overall'].map(c => <option key={c}>{c}</option>)}
+              </select>
+            </div>
+            <div style={{ marginBottom: '1.25rem' }}>
+              <label style={labelStyle}>Your Rating</label>
+              <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.4rem' }}>
+                {[1, 2, 3, 4, 5].map(n => (
+                  <span key={n} onClick={() => setForm({ ...form, rating: n })}
+                    style={{ fontSize: '2rem', cursor: 'pointer', opacity: n <= form.rating ? 1 : 0.25, transition: 'opacity 0.15s' }}>⭐</span>
+                ))}
+              </div>
+            </div>
+            <div style={{ marginBottom: '1.5rem' }}>
+              <label style={labelStyle}>Comments</label>
+              <textarea style={{ ...inputStyle, resize: 'vertical', minHeight: '100px' }} placeholder="Tell us about your experience..."
+                value={form.comments} onChange={e => setForm({ ...form, comments: e.target.value })} />
+            </div>
+            <button type="submit" style={{ padding: '0.8rem 2rem', borderRadius: '10px', border: 'none', background: `linear-gradient(135deg, ${C.dark}, ${C.medium})`, color: '#fff', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.95rem' }}>
+              Submit Feedback
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  };
+
+  // ── LOYALTY TAB ──
+  const LoyaltyTab = () => {
+    const [customerData, setCustomerData] = useState(null);
+
+    useState(() => {
+      apiFetch(`/customers/${user?.userId}`).then(({ ok, data }) => { if (ok) setCustomerData(data); });
+    }, []);
+
+    const points = customerData?.loyaltyPoints || 0;
+    const nextLevel = points < 100 ? 100 : points < 500 ? 500 : 1000;
+    const pct = Math.min(100, Math.round((points / nextLevel) * 100));
+
+    return (
+      <div style={{ maxWidth: '700px', margin: '0 auto', padding: '2rem' }}>
+        <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: C.text, marginBottom: '0.4rem' }}>⭐ Loyalty Rewards</h1>
+        <p style={{ color: C.muted, marginBottom: '1.5rem' }}>Earn points and unlock exclusive rewards</p>
+
+        {/* Points Card */}
+        <div style={{ background: `linear-gradient(135deg, ${C.dark}, ${C.medium})`, borderRadius: '20px', padding: '2.5rem', color: '#fff', marginBottom: '1.5rem', position: 'relative', overflow: 'hidden' }}>
+          <div style={{ position: 'absolute', top: '-30px', right: '-30px', width: '150px', height: '150px', borderRadius: '50%', background: 'rgba(255,255,255,0.05)' }} />
+          <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: '0.85rem', margin: '0 0 0.5rem', letterSpacing: '1px', textTransform: 'uppercase' }}>Your Points Balance</p>
+          <div style={{ fontSize: '4rem', fontWeight: 900, lineHeight: 1 }}>{points}</div>
+          <p style={{ color: 'rgba(255,255,255,0.6)', margin: '0.25rem 0 2rem' }}>loyalty points</p>
+          <div style={{ background: 'rgba(255,255,255,0.15)', borderRadius: '999px', height: '8px', marginBottom: '0.5rem' }}>
+            <div style={{ background: C.periwinkle, height: '100%', width: `${pct}%`, borderRadius: '999px', transition: 'width 0.8s ease' }} />
+          </div>
+          <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: '0.8rem', margin: 0 }}>{points} / {nextLevel} points to next level</p>
+        </div>
+
+        {/* How it works */}
+        <div style={card}>
+          <h3 style={{ fontWeight: 700, color: C.text, marginBottom: '1.25rem' }}>How it works</h3>
+          {[
+            { icon: '🛏️', title: 'Book a Room', desc: 'Earn 1 point for every ₹100 spent on room bookings' },
+            { icon: '🍽️', title: 'Order Food', desc: 'Points also earned on restaurant bills' },
+            { icon: '⭐', title: '100 Points', desc: 'Unlock 5% discount on your next bill automatically' },
+            { icon: '🎁', title: '500+ Points', desc: 'Elite member — priority check-in and special offers' },
+          ].map(h => (
+            <div key={h.title} style={{ display: 'flex', gap: '1rem', marginBottom: '1rem', paddingBottom: '1rem', borderBottom: `1px solid ${C.lavender}` }}>
+              <span style={{ fontSize: '1.75rem' }}>{h.icon}</span>
+              <div>
+                <div style={{ fontWeight: 700, color: C.text, marginBottom: '0.2rem' }}>{h.title}</div>
+                <div style={{ color: C.muted, fontSize: '0.85rem' }}>{h.desc}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div style={page}>
+      {/* Top Navigation */}
+      <nav style={navStyle}>
+        <div style={{ fontWeight: 800, fontSize: '1.25rem', color: C.dark, cursor: 'pointer' }} onClick={() => setActiveTab('home')}>
+          🏨 RoomVista
+        </div>
+        {/* Desktop nav */}
+        <div style={{ display: 'flex', gap: '0.25rem', alignItems: 'center' }}>
+          {navLinks.map(l => (
+            <button key={l.id} style={navLinkStyle(activeTab === l.id)} onClick={() => setActiveTab(l.id)}>
+              {l.label}
+            </button>
+          ))}
+        </div>
+        {/* User */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <div style={{ width: '34px', height: '34px', borderRadius: '50%', background: `linear-gradient(135deg, ${C.dark}, ${C.medium})`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 700, fontSize: '0.85rem' }}>
+            {user?.name?.[0]?.toUpperCase()}
+          </div>
+          <button onClick={onLogout} style={{ padding: '0.4rem 0.85rem', borderRadius: '8px', border: `1.5px solid ${C.lavender}`, background: C.white, color: C.muted, fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer', fontFamily: 'inherit' }}>
+            Logout
+          </button>
+        </div>
+      </nav>
+
+      {/* Page Content */}
+      {activeTab === 'home'         && <HomePage />}
+      {activeTab === 'rooms'        && <CustomerReservationTab />}
+      {activeTab === 'reservations' && <CustomerReservationTab />}
+      {activeTab === 'restaurant'   && (
+        <div style={{ maxWidth: '900px', margin: '0 auto', padding: '2rem' }}>
+          <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: C.text, marginBottom: '0.4rem' }}>Restaurant</h1>
+          <p style={{ color: C.muted, marginBottom: '1.5rem' }}>Order food for dine-in or room service</p>
+          <RestaurantTab />
+        </div>
+      )}
+      {activeTab === 'feedback'     && <CustomerFeedbackTab />}
+      {activeTab === 'loyalty'      && <LoyaltyTab />}
+    </div>
+  );
+}
+
+// ─── ADMIN APP ─────────────────────────────────────────────────────────────────
+function AdminApp({ user, onLogout }) {
   const [activeTab, setActiveTab] = useState('dashboard');
-
-  const handleLogin  = (userData) => { localStorage.setItem('rv_user', JSON.stringify(userData)); setUser(userData); setPage('app'); };
-  const handleLogout = () => { localStorage.removeItem('rv_user'); setUser(null); setPage('landing'); };
-
-  if (page === 'landing')        return <LandingPage        goToAdminLogin={() => setPage('admin-login')} goToCustomerLogin={() => setPage('customer-login')} goToRegister={() => setPage('register')} />;
-  if (page === 'admin-login')    return <AdminLoginPage     onLogin={handleLogin} goToLanding={() => setPage('landing')} goToForgot={() => setPage('forgot')} />;
-  if (page === 'customer-login') return <CustomerLoginPage  onLogin={handleLogin} goToLanding={() => setPage('landing')} goToRegister={() => setPage('register')} goToForgot={() => setPage('forgot')} />;
-  if (page === 'register')       return <RegisterPage       onLogin={handleLogin} goToLogin={() => setPage('customer-login')} />;
-  if (page === 'forgot')         return <ForgotPasswordPage goBack={() => setPage('landing')} />;
 
   const navItems = [
     { id: 'dashboard',        label: '📊 Dashboard' },
@@ -2899,7 +3363,7 @@ export default function App() {
     { id: 'staff',            label: '👨‍💼 Staff' },
     { id: 'feedback',         label: '💬 Feedback' },
     { id: 'events',           label: '🎉 Events' },
-    { id: 'service-requests', label: '🛎️ Service Requests' },
+    { id: 'service-requests', label: '🛎️ Services' },
     { id: 'inventory',        label: '📦 Inventory' },
     { id: 'reports',          label: '📈 Reports' },
   ];
@@ -2908,6 +3372,11 @@ export default function App() {
     <div style={S.appContainer}>
       <aside style={{ ...S.sidebar, overflowY: 'auto' }}>
         <div style={S.brand}>🏨 RoomVista</div>
+        <div style={{ padding: '0.5rem 1rem', marginBottom: '0.5rem' }}>
+          <div style={{ background: 'rgba(167,139,250,0.15)', border: '1px solid rgba(167,139,250,0.3)', borderRadius: '6px', padding: '0.3rem 0.6rem', fontSize: '0.7rem', fontWeight: 700, color: '#a78bfa', textAlign: 'center', letterSpacing: '1px' }}>
+            👨‍💼 ADMIN PORTAL
+          </div>
+        </div>
         <ul style={S.navLinks}>
           {navItems.map(item => (
             <li key={item.id} style={S.navItem(activeTab === item.id)} onClick={() => setActiveTab(item.id)}>
@@ -2917,9 +3386,10 @@ export default function App() {
         </ul>
         <div style={{ padding: '0.5rem' }}>
           <div style={{ padding: '0.75rem 1rem', fontSize: '0.8rem', color: '#6b6b80', borderTop: '1px solid rgba(255,255,255,0.08)', marginBottom: '0.5rem' }}>
-            Logged in as <strong style={{ color: '#a78bfa' }}>{user?.name}</strong>
+            <div style={{ color: '#a78bfa', fontWeight: 700, fontSize: '0.75rem', marginBottom: '0.2rem' }}>ADMIN</div>
+            {user?.name}
           </div>
-          <button style={S.logoutBtn} onClick={handleLogout}>🚪 Logout</button>
+          <button style={S.logoutBtn} onClick={onLogout}>🚪 Logout</button>
         </div>
       </aside>
       <main style={S.mainContent}>
@@ -2938,4 +3408,23 @@ export default function App() {
       </main>
     </div>
   );
+}
+
+// ─── MAIN APP ─────────────────────────────────────────────────────────────────
+export default function App() {
+  const [page, setPage] = useState(() => localStorage.getItem('rv_user') ? 'app' : 'landing');
+  const [user, setUser] = useState(() => { try { return JSON.parse(localStorage.getItem('rv_user')); } catch { return null; } });
+
+  const handleLogin  = (userData) => { localStorage.setItem('rv_user', JSON.stringify(userData)); setUser(userData); setPage('app'); };
+  const handleLogout = () => { localStorage.removeItem('rv_user'); setUser(null); setPage('landing'); };
+
+  if (page === 'landing')        return <LandingPage        goToAdminLogin={() => setPage('admin-login')} goToCustomerLogin={() => setPage('customer-login')} goToRegister={() => setPage('register')} />;
+  if (page === 'admin-login')    return <AdminLoginPage     onLogin={handleLogin} goToLanding={() => setPage('landing')} goToForgot={() => setPage('forgot')} />;
+  if (page === 'customer-login') return <CustomerLoginPage  onLogin={handleLogin} goToLanding={() => setPage('landing')} goToRegister={() => setPage('register')} goToForgot={() => setPage('forgot')} />;
+  if (page === 'register')       return <RegisterPage       onLogin={handleLogin} goToLogin={() => setPage('customer-login')} />;
+  if (page === 'forgot')         return <ForgotPasswordPage goBack={() => setPage('landing')} />;
+
+  // Route to correct dashboard based on role
+  if (user?.role === 'ADMIN') return <AdminApp  user={user} onLogout={handleLogout} />;
+  return <CustomerApp user={user} onLogout={handleLogout} />;
 }
